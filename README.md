@@ -1,36 +1,51 @@
 # Frecuency_20khz_timer
 
-Este proyecto usa PlatformIO para compilar y subir firmware al ATmega328P (Arduino Nano, `nanoatmega328new`).
+Proyecto PlatformIO para configurar PWM de alta frecuencia en el ATmega328P (Arduino Nano).
 
-## Requisitos
-- PlatformIO Core (CLI) instalado y disponible como `pio`.
-  - Verifica con: `pio --version`
-  - Instalación: https://platformio.org/install
+## Resumen
+- Timers configurados en Fast PWM 8‑bit (TOP=255) con prescaler 1 para Timer1/2 y 1 para Timer0 según código.
+- API simple para fijar el duty directamente en rango 0–255 por canal A/B de cada timer.
 
-## Compilar desde la terminal
-1. Abre una terminal en la carpeta del proyecto (donde está `platformio.ini`).
-2. Ejecuta:
-   - Compilar: `pio run -e nanoatmega328new`
-   - Limpiar compilación: `pio run -e nanoatmega328new -t clean`
-
-## Subir al Arduino Nano
-- Subida automática (detección de puerto):
-  - `pio run -e nanoatmega328new -t upload`
-- Especificar puerto manualmente (ejemplo `COM5` en Windows o `/dev/ttyUSB0` en Linux):
-  - `pio run -e nanoatmega328new -t upload --upload-port COM5`
+## API de PWM (0–255)
+En `src/main.cpp` se exponen funciones inline para ajustar el ciclo de trabajo por canal:
+- Timer0: `pwm0_setA(uint8_t duty)`, `pwm0_setB(uint8_t duty)`
+- Timer1: `pwm1_setA(uint8_t duty)`, `pwm1_setB(uint8_t duty)`
+- Timer2: `pwm2_setA(uint8_t duty)`, `pwm2_setB(uint8_t duty)`
 
 Notas:
-- El entorno seleccionado en `platformio.ini` es `[env:nanoatmega328new]` (Nano con bootloader nuevo). Si tu placa usa el bootloader antiguo, cambia a `nanoatmega328` o crea otro entorno.
+- El rango 0–255 corresponde a 0–100% aproximadamente: 0 → 0%, 255 → ~100%.
+- 25% ≈ 63, 50% ≈ 127/128, 75% ≈ 191.
+- Cada canal A/B se puede controlar de forma independiente.
 
-## Monitor Serial (opcional)
-- Listar puertos disponibles: `pio device list`
-- Abrir monitor (ejemplo a 115200 baudios en `COM5`):
-  - `pio device monitor -p COM5 -b 115200`
+## Ejemplo rápido
+```cpp
+// 50% en OC0A (PD6) y 25% en OC0B (PD5)
+pwm0_setA(128);
+pwm0_setB(63);
 
-## Comandos útiles
-- Mostrar entornos y tareas: `pio run -t help`
-- Forzar recompilación completa: `pio run -e nanoatmega328new -t clean && pio run -e nanoatmega328new`
+// 75% en OC1A (PB1) y 0% en OC1B (PB2)
+pwm1_setA(191);
+pwm1_setB(0);
 
-## Estructura relevante
+// 100% en OC2A (PB3) y 10% en OC2B (PD3)
+pwm2_setA(255);
+pwm2_setB(26);
+```
+
+## Construir y subir
+Requisitos: PlatformIO Core (CLI) instalado (`pio`). Verifica con `pio --version`.
+
+- Compilar: `pio run -e nanoatmega328new`
+- Limpiar: `pio run -e nanoatmega328new -t clean`
+- Subir (auto): `pio run -e nanoatmega328new -t upload`
+- Subir (puerto específico): `pio run -e nanoatmega328new -t upload --upload-port COM5`
+
+Entorno: `platformio.ini` usa `[env:nanoatmega328new]`. Si tu Nano usa bootloader antiguo, cambia a `nanoatmega328` o añade otro entorno.
+
+## Monitor serie (opcional)
+- Listar puertos: `pio device list`
+- Abrir a 115200 baudios: `pio device monitor -p COM5 -b 115200`
+
+## Estructura
 - `platformio.ini`: configuración del proyecto y placa.
-- `src/main.cpp`: código bare-metal para PWM en Timers 0/1/2.
+- `src/main.cpp`: inicialización de timers y API de PWM (0–255).
