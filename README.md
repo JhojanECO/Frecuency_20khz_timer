@@ -62,3 +62,23 @@ Entorno: `platformio.ini` usa `[env:nanoatmega328new]`. Si tu Nano usa bootloade
 ## Estructura
 - `platformio.ini`: configuración del proyecto y placa.
 - `src/main.cpp`: inicialización de timers y API de PWM (0–255).
+
+## Notas y limitaciones por pin
+- SPI (compartido con Timer1/2/LED):
+  - `D11` (PB3, OC2A) es MOSI. Usar PWM en `D11` entra en conflicto con SPI MOSI.
+  - `D10` (PB2, OC1B) es SS (chip select) por hardware. Si usas SPI en modo master, mantén `D10` como salida estable; si generas PWM aquí, evita cambios que bajen SS inesperadamente.
+  - `D13` (PB5) es SCK y además LED onboard. El ejemplo hace blink en `D13`; si usas SPI, evita tocar `D13` para no interferir con el reloj SPI.
+- Timer0 vs funciones Arduino:
+  - El código configura Timer0 en Fast PWM a N=1 y habilita su interrupción de overflow para temporización propia (`bm_micros/bm_delay`). Esto invalida los supuestos del core de Arduino sobre `millis()`/`delay()` y `analogWrite()` en D5/D6. Usa las utilidades del proyecto y los setters de PWM.
+- AnalogWrite estándar:
+  - Este proyecto no usa `analogWrite()`. Controla el duty con `pwm{0,1,2}_set{A,B}(0..255)`.
+- Corriente y carga:
+  - Respeta las limitaciones de corriente por pin y por puerto del ATmega328P y añade drivers si manejas cargas externas.
+
+## Diagrama rápido (PWM y SPI)
+```
+Timer0:  OC0A → PD6 → D6   (PWM)   |  OC0B → PD5 → D5   (PWM)
+Timer1:  OC1A → PB1 → D9   (PWM)   |  OC1B → PB2 → D10  (PWM / SS)
+Timer2:  OC2A → PB3 → D11  (PWM / MOSI) |  OC2B → PD3 → D3 (PWM)
+SPI:     SCK  → PB5 → D13 (LED), MOSI → PB3 → D11, MISO → PB4 → D12, SS → PB2 → D10
+```
