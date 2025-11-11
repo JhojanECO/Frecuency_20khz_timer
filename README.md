@@ -17,6 +17,19 @@ Notas:
 - 25% ≈ 63, 50% ≈ 127/128, 75% ≈ 191.
 - Cada canal A/B se puede controlar de forma independiente.
 
+## Mapeo de Pines (Arduino Nano / ATmega328P)
+- Timer0:
+  - OC0A → `PD6` → Arduino `D6`
+  - OC0B → `PD5` → Arduino `D5`
+- Timer1:
+  - OC1A → `PB1` → Arduino `D9`
+  - OC1B → `PB2` → Arduino `D10`
+- Timer2:
+  - OC2A → `PB3` → Arduino `D11`
+  - OC2B → `PD3` → Arduino `D3`
+
+Nota: estos pines corresponden al Arduino Nano clásico basado en ATmega328P.
+
 ## Ejemplo rápido
 ```cpp
 // 50% en OC0A (PD6) y 25% en OC0B (PD5)
